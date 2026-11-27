@@ -1,6 +1,7 @@
 
 import Phaser from 'phaser';
 import { loadLeaderboard } from './leaderboard.js';
+import { API_BASE_URL } from './api.js';
 
 class SpaceGame extends Phaser.Scene {
 
@@ -1907,7 +1908,7 @@ if (leaderboard) {
             try {
 
                 const response = await fetch(
-                    'http://localhost:3000/scores',
+                    `${API_BASE_URL}/scores`,
                     {
                         method: 'POST',
                         headers: {

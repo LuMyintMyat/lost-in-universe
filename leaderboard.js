@@ -1,4 +1,6 @@
 
+import { API_BASE_URL } from './api.js';
+
 const leaderboardList = document.getElementById('leaderboardList');
 const refreshButton = document.getElementById('refreshLeaderboard');
 
@@ -6,7 +8,7 @@ export async function loadLeaderboard() {
     leaderboardList.textContent = 'Loading...';
 
     try {
-        const response = await fetch('http://localhost:3000/leaderboard');
+        const response = await fetch(`${API_BASE_URL}/leaderboard`);
         const result = await response.json();
 
         if (!response.ok || !result.success) {
