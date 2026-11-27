@@ -1,0 +1,37 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Dodge Game</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Lost In Universe</h1>
+        <p>Dodge the asteroids and survive!</p>
+
+        <div class="game-over-layout">
+
+            <div id="game"></div>
+
+            <section id="leaderboard" style="display: none;">
+                <h2>🏆 TOP 10 LEADERBOARD</h2>
+                <button id="refreshLeaderboard">Refresh Scores</button>
+                <div id="leaderboardList">Loading...</div>
+            </section>
+
+        </div>
+
+        <div class="instructions">
+            Use Arrow Keys to move your spaceship
+        </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+    <script type="module" src="/leaderboard.js"></script>
+
+</body>
+</html>

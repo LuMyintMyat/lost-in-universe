@@ -1,0 +1,10 @@
+
+{
+  "name": "space-dodge-backend",
+  "version": "1.0.0",
+  "description": "Backend server for Space Dodge",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
