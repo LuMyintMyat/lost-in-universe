@@ -18,6 +18,7 @@ preload() {
     this.load.image('spaceship', '/assets/spaceship.png');
     // Boss Ship
 this.load.image('boss', '/assets/boss.png');
+this.load.image('phase2Boss', '/assets/phase2-boss.png');
     // Brown Asteroids
 this.load.image('meteorBrown_big1', '/assets/meteorBrown_big1.png');
 this.load.image('meteorBrown_big2', '/assets/meteorBrown_big2.png');
@@ -115,6 +116,67 @@ console.log('Audio Cache:', this.cache.audio.exists('laserSound'));
     console.log('Laser Sound Loaded:', this.cache.audio.exists('laserSound'));
     // Game variables
     this.isGameOver = false;
+    this.isPausedByButton = false;
+    this.pauseOverlay = null;
+    const pauseButton = document.getElementById('pauseGameButton');
+    const resumeButton = document.getElementById('resumeGameButton');
+    if (pauseButton && resumeButton) {
+        pauseButton.hidden = true;
+        resumeButton.hidden = true;
+
+        const pauseGame = () => {
+            if (!this.isGameStarted || this.isGameOver || this.isPausedByButton) return;
+
+            this.isPausedByButton = true;
+            pauseButton.hidden = true;
+            resumeButton.hidden = false;
+            this.pauseOverlay = this.add.container(0, 0, [
+                this.add.rectangle(400, 300, 800, 600, 0x020617, 0.72),
+                this.add.text(400, 300, 'PAUSED', {
+                    fontSize: '42px',
+                    fontStyle: 'bold',
+                    color: '#67e8f9',
+                    stroke: '#082f49',
+                    strokeThickness: 5
+                }).setOrigin(0.5)
+            ]).setDepth(150);
+            this.pausedMusic = Boolean(this.backgroundMusic?.isPlaying);
+            if (this.pausedMusic) this.backgroundMusic.pause();
+            this.scene.pause();
+        };
+
+        const resumeGame = () => {
+            if (!this.isPausedByButton) return;
+
+            this.isPausedByButton = false;
+            this.pauseOverlay?.destroy();
+            this.pauseOverlay = null;
+            resumeButton.hidden = true;
+            pauseButton.hidden = false;
+            this.scene.resume();
+            if (this.pausedMusic) this.backgroundMusic.resume();
+            this.pausedMusic = false;
+        };
+
+        pauseButton.onclick = pauseGame;
+        resumeButton.onclick = resumeGame;
+
+        const handleSpacebarPause = (event) => {
+            if (event.code !== 'Space' || event.repeat || !this.isGameStarted || this.isGameOver) return;
+
+            event.preventDefault();
+            if (this.isPausedByButton) {
+                resumeGame();
+            } else {
+                pauseGame();
+            }
+        };
+
+        window.addEventListener('keydown', handleSpacebarPause);
+        this.events.once('shutdown', () => {
+            window.removeEventListener('keydown', handleSpacebarPause);
+        });
+    }
     // Game Start State
 this.isGameStarted = false;
     // Background Music
@@ -192,6 +254,7 @@ playButton.on('pointerdown', () => {
     if (this.isGameStarted) return;
 
     this.isGameStarted = true;
+    if (pauseButton) pauseButton.hidden = false;
 
     // Close Main Menu
     this.mainMenu.destroy();
@@ -238,6 +301,7 @@ this.input.keyboard.once('keydown', startBackgroundMusic);
     this.bossMaxHP = 30;
     this.bossSpawned = false;
     this.bossDefeated = false;
+    this.isPhase2Boss = false;
     this.bossWarningStarted = false
     // PHASE 2 VARIABLES
     this.phase2Started = false;
@@ -522,9 +586,9 @@ this.engineFlame.setDepth(4);
 
     // Keyboard Controls
     this.cursors = this.input.keyboard.createCursorKeys();
-    // Spacebar Shooting Control
-this.spaceKey = this.input.keyboard.addKey(
-    Phaser.Input.Keyboard.KeyCodes.SPACE
+    // A-key Shooting Control
+this.fireKey = this.input.keyboard.addKey(
+    Phaser.Input.Keyboard.KeyCodes.A
 );
     // Score HUD
     this.scoreText = this.add.text(
@@ -766,7 +830,9 @@ handleBossDefeated() {
 
     if (this.bossDefeated || this.isGameOver) return;
 
+    const wasPhase2Boss = this.isPhase2Boss;
     this.bossDefeated = true;
+    this.isPhase2Boss = false;
 
     // Destroy Boss
     if (this.boss && this.boss.active) {
@@ -817,6 +883,22 @@ handleBossDefeated() {
     }
 
     console.log('BOSS DEFEATED!');
+
+    if (wasPhase2Boss) {
+        const phase2BossDefeatedText = this.add.text(
+            400, 260, 'PHASE 2 BOSS DEFEATED!',
+            {
+                fontSize: '34px',
+                fontStyle: 'bold',
+                color: '#00ffcc',
+                stroke: '#003333',
+                strokeThickness: 6
+            }
+        ).setOrigin(0.5).setDepth(100);
+
+        this.time.delayedCall(2000, () => phase2BossDefeatedText.destroy());
+        return;
+    }
 
     // Victory Message
     const victoryText = this.add.text(
@@ -878,11 +960,12 @@ handleBossDefeated() {
             this.phase2Started = true;
             this.phase2WaveCount = 0;
             this.phase2StartTime = this.time.now;
-
-            // Spawn First Enemy Wave
-            this.spawnEnemyWave();
-
             this.nextPhase2WaveTime = this.time.now + 10000;
+
+            // Bring in the Phase 2 boss as soon as Phase 2 starts.
+            this.isPhase2Boss = true;
+            this.bossDefeated = false;
+            this.spawnBoss('phase2Boss', 0.28);
 
             console.log('PHASE 2 STARTED!');
         });
@@ -890,7 +973,7 @@ handleBossDefeated() {
 }
 
 // Spawn Boss
-spawnBoss() {
+spawnBoss(textureKey = 'boss', scale = 0.23) {
 
 
 
@@ -913,15 +996,16 @@ this.enemyBullets = [];
     this.boss = this.add.image(
     400,
     -150,
-    'boss'
+    textureKey
 );
 
-    this.boss.setScale(0.23);
+    this.boss.setScale(scale);
     this.boss.setDepth(5);
     
 
     // Boss HP
-    this.bossHP = 30;
+    this.bossMaxHP = 30;
+    this.bossHP = this.bossMaxHP;
     // Boss HP Bar Background
 this.bossHPBarBg = this.add.rectangle(
     400,
@@ -950,7 +1034,7 @@ this.bossHPBar.setDepth(21);
 this.bossHPText = this.add.text(
     400,
     55,
-    'BOSS HP: 15 / 15',
+    `BOSS HP: ${this.bossHP} / ${this.bossMaxHP}`,
     {
         fontSize: '14px',
         color: '#ffffff',
@@ -1209,6 +1293,7 @@ if (
 // PHASE 2 ENEMY WAVE TIMER
 if (
     this.phase2Started &&
+    (!this.boss || !this.boss.active) &&
     time >= this.nextPhase2WaveTime
 ) {
     this.spawnEnemyWave();
@@ -1345,8 +1430,8 @@ if (!this.bossSpawned && this.survivalTime >= 60) {
             'TIME: ' + Math.floor(this.survivalTime) + 's'
         );
 
-        // Spacebar Shooting
-        if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+        // Press A to shoot
+        if (Phaser.Input.Keyboard.JustDown(this.fireKey)) {
         this.shootLaser();
         }
         // Spaceship movement
@@ -1706,6 +1791,10 @@ gameOver() {
     if (this.isGameOver) return;
 
     this.isGameOver = true;
+    const pauseButton = document.getElementById('pauseGameButton');
+    const resumeButton = document.getElementById('resumeGameButton');
+    if (pauseButton) pauseButton.hidden = true;
+    if (resumeButton) resumeButton.hidden = true;
     // Stop Background Music
 if (this.backgroundMusic && this.backgroundMusic.isPlaying) {
     this.backgroundMusic.stop();
