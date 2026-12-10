@@ -18,6 +18,12 @@ export async function loadLeaderboard() {
             throw new Error('Could not load leaderboard');
         }
 
+        const placementMessage = document.getElementById('scorePlacementMessage');
+        if (placementMessage && /failed to fetch|could not load leaderboard|unable to load leaderboard/i.test(placementMessage.textContent)) {
+            placementMessage.hidden = true;
+            placementMessage.textContent = '';
+        }
+
         leaderboardList.innerHTML = '';
 
         if (result.leaderboard.length === 0) {
