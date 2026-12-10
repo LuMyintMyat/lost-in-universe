@@ -3,6 +3,9 @@ import { API_BASE_URL } from './api.js';
 
 const leaderboardList = document.getElementById('leaderboardList');
 const refreshButton = document.getElementById('refreshLeaderboard');
+const leaderboardOverlay = document.getElementById('leaderboardOverlay');
+const openLeaderboardButton = document.getElementById('showLeaderboardButton');
+const closeLeaderboardButton = document.getElementById('closeLeaderboardButton');
 
 export async function loadLeaderboard() {
     leaderboardList.textContent = 'Loading...';
@@ -19,10 +22,12 @@ export async function loadLeaderboard() {
 
         if (result.leaderboard.length === 0) {
             leaderboardList.textContent = 'No scores available yet.';
-            return;
+            return [];
         }
 
-        result.leaderboard.slice(0, 10).forEach((player, index) => {
+        const topScores = result.leaderboard.slice(0, 10);
+
+        topScores.forEach((player, index) => {
             const row = document.createElement('div');
             row.className = 'leaderboard-row';
 
@@ -39,12 +44,24 @@ export async function loadLeaderboard() {
             leaderboardList.appendChild(row);
         });
 
+        return topScores;
+
     } catch (error) {
         console.error('Leaderboard Error:', error);
         leaderboardList.textContent = 'Unable to load leaderboard.';
+        return null;
     }
 }
 
-refreshButton.addEventListener('click', loadLeaderboard);
+refreshButton?.addEventListener('click', loadLeaderboard);
+
+openLeaderboardButton?.addEventListener('click', () => {
+    leaderboardOverlay.hidden = false;
+    loadLeaderboard();
+});
+
+closeLeaderboardButton?.addEventListener('click', () => {
+    leaderboardOverlay.hidden = true;
+});
 
 

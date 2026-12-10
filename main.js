@@ -3,6 +3,22 @@ import Phaser from 'phaser';
 import { loadLeaderboard } from './leaderboard.js';
 import { API_BASE_URL } from './api.js';
 
+const DEFAULT_AUDIO_SETTINGS = { gameVolume: 100, musicVolume: 25 };
+const clampVolume = (value, fallback) => {
+    const volume = Number(value);
+    return Number.isFinite(volume) ? Math.max(0, Math.min(100, volume)) : fallback;
+};
+
+try {
+    const savedAudioSettings = JSON.parse(localStorage.getItem('lostInUniverseAudioSettings') || '{}');
+    window.gameAudioSettings = {
+        gameVolume: clampVolume(savedAudioSettings.gameVolume, DEFAULT_AUDIO_SETTINGS.gameVolume),
+        musicVolume: clampVolume(savedAudioSettings.musicVolume, DEFAULT_AUDIO_SETTINGS.musicVolume)
+    };
+} catch {
+    window.gameAudioSettings = { ...DEFAULT_AUDIO_SETTINGS };
+}
+
 class SpaceGame extends Phaser.Scene {
 
     constructor() {
@@ -120,6 +136,12 @@ console.log('Audio Cache:', this.cache.audio.exists('laserSound'));
     this.pauseOverlay = null;
     const pauseButton = document.getElementById('pauseGameButton');
     const resumeButton = document.getElementById('resumeGameButton');
+    const pauseMenuOverlay = document.getElementById('pauseMenuOverlay');
+    const gameScreen = document.getElementById('gameScreen');
+    const introScreen = document.getElementById('introScreen');
+    const pauseSettingsButton = document.getElementById('pauseSettingsButton');
+    const resumePausedGameButton = document.getElementById('resumePausedGameButton');
+    const exitToMenuButton = document.getElementById('exitToMenuButton');
     if (pauseButton && resumeButton) {
         pauseButton.hidden = true;
         resumeButton.hidden = true;
@@ -129,17 +151,8 @@ console.log('Audio Cache:', this.cache.audio.exists('laserSound'));
 
             this.isPausedByButton = true;
             pauseButton.hidden = true;
-            resumeButton.hidden = false;
-            this.pauseOverlay = this.add.container(0, 0, [
-                this.add.rectangle(400, 300, 800, 600, 0x020617, 0.72),
-                this.add.text(400, 300, 'PAUSED', {
-                    fontSize: '42px',
-                    fontStyle: 'bold',
-                    color: '#67e8f9',
-                    stroke: '#082f49',
-                    strokeThickness: 5
-                }).setOrigin(0.5)
-            ]).setDepth(150);
+            resumeButton.hidden = true;
+            pauseMenuOverlay.hidden = false;
             this.pausedMusic = Boolean(this.backgroundMusic?.isPlaying);
             if (this.pausedMusic) this.backgroundMusic.pause();
             this.scene.pause();
@@ -149,8 +162,7 @@ console.log('Audio Cache:', this.cache.audio.exists('laserSound'));
             if (!this.isPausedByButton) return;
 
             this.isPausedByButton = false;
-            this.pauseOverlay?.destroy();
-            this.pauseOverlay = null;
+            pauseMenuOverlay.hidden = true;
             resumeButton.hidden = true;
             pauseButton.hidden = false;
             this.scene.resume();
@@ -160,9 +172,28 @@ console.log('Audio Cache:', this.cache.audio.exists('laserSound'));
 
         pauseButton.onclick = pauseGame;
         resumeButton.onclick = resumeGame;
+        resumePausedGameButton.onclick = resumeGame;
+        pauseSettingsButton.onclick = () => openSettings(true);
 
-        const handleSpacebarPause = (event) => {
-            if (event.code !== 'Space' || event.repeat || !this.isGameStarted || this.isGameOver) return;
+        exitToMenuButton.onclick = () => {
+            if (!this.isPausedByButton) return;
+
+            this.isPausedByButton = false;
+            this.pausedMusic = false;
+            pauseMenuOverlay.hidden = true;
+            document.getElementById('settingsOverlay').hidden = true;
+            closeSettingsToPauseMenu = false;
+            pauseButton.hidden = true;
+            resumeButton.hidden = true;
+            gameScreen.hidden = true;
+            introScreen.hidden = false;
+            this.sound.stopAll();
+            this.scene.restart();
+        };
+
+        const handleEnterPause = (event) => {
+            if (event.code !== 'Enter' || event.repeat || !this.isGameStarted || this.isGameOver) return;
+            if (!document.getElementById('settingsOverlay').hidden) return;
 
             event.preventDefault();
             if (this.isPausedByButton) {
@@ -172,9 +203,9 @@ console.log('Audio Cache:', this.cache.audio.exists('laserSound'));
             }
         };
 
-        window.addEventListener('keydown', handleSpacebarPause);
+        window.addEventListener('keydown', handleEnterPause);
         this.events.once('shutdown', () => {
-            window.removeEventListener('keydown', handleSpacebarPause);
+            window.removeEventListener('keydown', handleEnterPause);
         });
     }
     // Game Start State
@@ -182,7 +213,7 @@ this.isGameStarted = false;
     // Background Music
 this.backgroundMusic = this.sound.add('backgroundMusic', {
     loop: true,
-    volume: 0.25
+    volume: window.gameAudioSettings.musicVolume / 100
 });
 
 this.musicStarted = false;
@@ -249,28 +280,7 @@ this.mainMenu.add([
     playText
 ]);
 // PLAY NOW Button Action
-playButton.on('pointerdown', () => {
-
-    if (this.isGameStarted) return;
-
-    this.isGameStarted = true;
-    if (pauseButton) pauseButton.hidden = false;
-
-    // Close Main Menu
-    this.mainMenu.destroy();
-
-    // Start Background Music
-    if (!this.musicStarted) {
-        this.musicStarted = true;
-
-        this.sound.context.resume().then(() => {
-            if (!this.isGameOver) {
-                this.backgroundMusic.play();
-            }
-        });
-    }
-
-});
+playButton.on('pointerdown', () => this.startGame());
 
 // Start music after first user interaction
 const startBackgroundMusic = () => {
@@ -295,6 +305,7 @@ this.input.keyboard.once('keydown', startBackgroundMusic);
     this.engineParticles = [];
     this.survivalTime = 0;
     this.score = 0;
+    this.runTokenPromise = Promise.resolve(null);
     // Boss Variables
     this.boss = null;
     this.bossHP = 30;
@@ -307,9 +318,12 @@ this.input.keyboard.once('keydown', startBackgroundMusic);
     this.phase2Started = false;
     this.phase2WaveCount = 0;
     this.nextPhase2WaveTime = 0;
+this.phase2BossWarningStarted = false;
+this.phase2BossSpawned = false;
 // Boss Attack Variables
 this.bossBullets = [];
 this.bossLastBulletAttack = 0;
+this.healthPickup = null;
 
 // Player Lives
 this.playerLives = 5;
@@ -586,9 +600,9 @@ this.engineFlame.setDepth(4);
 
     // Keyboard Controls
     this.cursors = this.input.keyboard.createCursorKeys();
-    // A-key Shooting Control
+    // Spacebar Shooting Control
 this.fireKey = this.input.keyboard.addKey(
-    Phaser.Input.Keyboard.KeyCodes.A
+    Phaser.Input.Keyboard.KeyCodes.SPACE
 );
     // Score HUD
     this.scoreText = this.add.text(
@@ -611,19 +625,13 @@ this.fireKey = this.input.keyboard.addKey(
             fontStyle: 'bold'
         }
     ).setDepth(6);
-    // Player Lives HUD
-this.livesText = this.add.text(
-    20,
-    85,
-    'LIVES: ' + this.playerLives,
-    {
-        fontSize: '22px',
-        fontStyle: 'bold',
-        color: '#00ff00',
-        stroke: '#003300',
-        strokeThickness: 4
-    }
-).setDepth(100);
+    // Player Health HUD: five heart icons
+    this.heartIcons = Array.from({ length: this.playerLives }, (_, index) =>
+        this.add.graphics()
+            .setPosition(20 + index * 34, 80)
+            .setDepth(100)
+    );
+    this.heartIcons.forEach((heart) => this.drawPixelHeart(heart, true));
 
     // Asteroid spawning
     this.asteroidTimer = this.time.addEvent({
@@ -650,6 +658,50 @@ this.anims.create({
     frameRate: 24,
     repeat: 0
 });
+
+if (window.startGameRequested) {
+    window.startGameRequested = false;
+    this.startGame();
+}
+}
+
+startGame() {
+
+    if (this.isGameStarted || this.isGameOver) return;
+
+    // Keep the submitted name on the scene for the entire run.
+    this.playerName = window.currentPlayerName || this.playerName || '';
+    this.isGameStarted = true;
+    this.runTokenError = null;
+    this.runTokenPromise = fetch(`${API_BASE_URL}/runs`, { method: 'POST' })
+        .then(async (response) => {
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(result.message || `Backend run verification failed (HTTP ${response.status}). Deploy the backend with POST /runs enabled.`);
+            }
+            if (!result.run_token) throw new Error('Backend did not return a game run token. Check the backend deployment.');
+            return result.run_token;
+        })
+        .catch((error) => {
+            console.error('Create Game Run Error:', error);
+            this.runTokenError = error.message;
+            return null;
+        });
+
+    const pauseButton = document.getElementById('pauseGameButton');
+    if (pauseButton) pauseButton.hidden = false;
+
+    if (this.mainMenu) {
+        this.mainMenu.destroy();
+        this.mainMenu = null;
+    }
+
+    if (!this.musicStarted) {
+        this.musicStarted = true;
+        this.sound.context.resume().then(() => {
+            if (!this.isGameOver) this.backgroundMusic.play();
+        });
+    }
 }
 
 spawnAsteroid() {
@@ -700,13 +752,7 @@ spawnEnemyWave() {
     let enemyCount;
 
     if (this.phase2Started) {
-
-        if (this.phase2WaveCount === 0) {
-            enemyCount = Phaser.Math.Between(4, 5);
-        } else {
-            enemyCount = Math.min(10, 4 + this.phase2WaveCount);
-        }
-
+        enemyCount = 5;
         this.phase2WaveCount++;
 
     } else {
@@ -738,16 +784,7 @@ spawnEnemyWave() {
         'enemyRed5'
     ];
 
-    // Check Phase 2 Elapsed Time
-    const phase2Elapsed = this.phase2Started
-        ? this.time.now - this.phase2StartTime
-        : 0;
-
-    // Red Enemies Start After 10 Seconds
-    const enemyTypes =
-        this.phase2Started && phase2Elapsed >= 10000
-            ? redEnemyTypes
-            : greenEnemyTypes;
+    const enemyTypes = this.phase2Started ? redEnemyTypes : greenEnemyTypes;
 
     for (let i = 0; i < enemyCount; i++) {
 
@@ -778,14 +815,14 @@ spawnEnemyWave() {
 
 // Spawn Boss
 // Boss Warning
-startBossWarning() {
+startBossWarning(message = '⚠ BOSS INCOMING ⚠') {
 
     console.log('BOSS WARNING!');
 
     this.bossWarningText = this.add.text(
         400,
         300,
-        '⚠ BOSS INCOMING ⚠',
+        message,
         {
             fontSize: '32px',
             color: '#ff0000',
@@ -811,7 +848,7 @@ startBossWarning() {
         repeat: 4,
         callback: () => {
             if (this.cache.audio.exists('bossAlarm')) {
-                this.sound.play('bossAlarm', { volume: 0.7 });
+                this.sound.play('bossAlarm', { volume: 0.7 * window.gameAudioSettings.gameVolume / 100 });
             }
         }
     });
@@ -831,6 +868,9 @@ handleBossDefeated() {
     if (this.bossDefeated || this.isGameOver) return;
 
     const wasPhase2Boss = this.isPhase2Boss;
+    const bossDropPosition = this.boss && this.boss.active
+        ? { x: this.boss.x, y: this.boss.y }
+        : { x: 400, y: 150 };
     this.bossDefeated = true;
     this.isPhase2Boss = false;
 
@@ -880,6 +920,11 @@ handleBossDefeated() {
         this.backgroundAsteroids.forEach(asteroid => {
             asteroid.setVisible(false);
         });
+    }
+
+    // The first boss drops one collectible health heart.
+    if (!wasPhase2Boss) {
+        this.spawnHealthPickup(bossDropPosition.x, bossDropPosition.y);
     }
 
     console.log('BOSS DEFEATED!');
@@ -960,12 +1005,12 @@ handleBossDefeated() {
             this.phase2Started = true;
             this.phase2WaveCount = 0;
             this.phase2StartTime = this.time.now;
-            this.nextPhase2WaveTime = this.time.now + 10000;
+            this.phase2BossWarningStarted = false;
+            this.phase2BossSpawned = false;
 
-            // Bring in the Phase 2 boss as soon as Phase 2 starts.
-            this.isPhase2Boss = true;
-            this.bossDefeated = false;
-            this.spawnBoss('phase2Boss', 0.28);
+            // Phase 2 starts with a five-ship red wave.
+            this.spawnEnemyWave();
+            this.nextPhase2WaveTime = this.time.now + 10000;
 
             console.log('PHASE 2 STARTED!');
         });
@@ -1054,11 +1099,11 @@ this.tweens.add({
     onComplete: () => {
 
         // Start Boss Horizontal Movement
-        this.boss.x = 150;
+        this.boss.x = this.isPhase2Boss ? 230 : 150;
 
         this.tweens.add({
             targets: this.boss,
-            x: 650,
+            x: this.isPhase2Boss ? 570 : 650,
             duration: 6000,
             ease: 'Sine.InOut',
             yoyo: true,
@@ -1107,6 +1152,44 @@ shootBossBullets() {
     });
 }
 
+// Phase 2 boss slime fan: five wavy globs fired together from the center.
+shootPhase2SlimeVolley() {
+
+    if (!this.boss || !this.boss.active) return;
+
+    const originX = this.boss.x;
+    const originY = this.boss.y + 65;
+    const aimAngle = Phaser.Math.Angle.Between(
+        originX,
+        originY,
+        this.ship.x,
+        this.ship.y
+    );
+    const speed = 260;
+    const spread = [-0.48, -0.24, 0, 0.24, 0.48];
+
+    spread.forEach((angleOffset, index) => {
+        const slime = this.add.container(originX, originY);
+        const body = this.add.ellipse(0, 2, 28, 22, 0x45ed4f)
+            .setStrokeStyle(2, 0x128a38);
+        const lobe = this.add.ellipse(5, -5, 13, 16, 0x62ff6b);
+        const shine = this.add.ellipse(-5, -4, 7, 4, 0xd7ffd9, 0.9);
+        slime.add([body, lobe, shine]);
+        slime.setDepth(8);
+
+        const angle = aimAngle + angleOffset;
+        slime.speedX = Math.cos(angle) * speed;
+        slime.speedY = Math.sin(angle) * speed;
+        slime.isSlime = true;
+        slime.startX = originX;
+        slime.startY = originY;
+        slime.directionAngle = angle;
+        slime.age = 0;
+        slime.wobblePhase = index * (Math.PI / 2.5);
+        this.bossBullets.push(slime);
+    });
+}
+
 // Enemy Shooting
 shootEnemyBullet(enemy) {
 
@@ -1115,7 +1198,7 @@ shootEnemyBullet(enemy) {
     // Enemy Laser Sound
     if (this.cache.audio.exists('enemyLaserSound')) {
         this.sound.play('enemyLaserSound', {
-            volume: 1.0
+            volume: 1.0 * window.gameAudioSettings.gameVolume / 100
         });
     }
 
@@ -1145,7 +1228,7 @@ shootLaser() {
     if (this.isGameOver) return;
     //this.sound.play('laserSound');
     if (this.cache.audio.exists('laserSound')) {
-    this.sound.play('laserSound', { volume: 1.2 });
+    this.sound.play('laserSound', { volume: 1.2 * window.gameAudioSettings.gameVolume / 100 });
 }
 
     // Outer Glow
@@ -1258,6 +1341,7 @@ if (
     this.boss &&
     this.boss.active &&
     !this.bossDefeated &&
+    !this.isPhase2Boss &&
     time - this.bossLastBulletAttack >= 1200
 ) {
 
@@ -1270,6 +1354,7 @@ if (
     this.boss &&
     this.boss.active &&
     !this.bossDefeated &&
+    !this.isPhase2Boss &&
     time - this.bossLastLaserAttack >= 2000
 ) {
 
@@ -1277,6 +1362,42 @@ if (
 
    this.bossLastLaserAttack = time;
    
+}
+// Phase 2 boss fires five wavy slime shots in a fan.
+if (
+    this.boss &&
+    this.boss.active &&
+    this.isPhase2Boss &&
+    !this.bossDefeated &&
+    time - this.bossLastSlimeAttack >= 1800
+) {
+    this.shootPhase2SlimeVolley();
+    this.bossLastSlimeAttack = time;
+}
+// Phase 2 boss warning starts 5 seconds before the boss arrives.
+const phase2Elapsed = this.phase2Started
+    ? time - this.phase2StartTime
+    : 0;
+
+if (
+    this.phase2Started &&
+    !this.phase2BossWarningStarted &&
+    phase2Elapsed >= 35000
+) {
+    this.phase2BossWarningStarted = true;
+    this.startBossWarning('⚠ PHASE 2 BOSS INCOMING ⚠');
+}
+
+if (
+    this.phase2Started &&
+    !this.phase2BossSpawned &&
+    phase2Elapsed >= 40000
+) {
+    this.phase2BossSpawned = true;
+    this.isPhase2Boss = true;
+    this.bossDefeated = false;
+    this.spawnBoss('phase2Boss', 0.58);
+    this.bossLastSlimeAttack = time;
 }
 // Enemy Wave Timer
 if (
@@ -1293,13 +1414,12 @@ if (
 // PHASE 2 ENEMY WAVE TIMER
 if (
     this.phase2Started &&
-    (!this.boss || !this.boss.active) &&
+    !this.phase2BossSpawned &&
     time >= this.nextPhase2WaveTime
 ) {
     this.spawnEnemyWave();
 
-    this.nextPhase2WaveTime =
-        time + Math.max(5000, 10000 - (this.phase2WaveCount * 1000));
+    this.nextPhase2WaveTime = time + 10000;
 }
         
 // Move Enemy Spaceships
@@ -1366,8 +1486,17 @@ for (let i = this.bossBullets.length - 1; i >= 0; i--) {
 
     const bullet = this.bossBullets[i];
 
-    bullet.x += bullet.speedX * (delta / 1000);
-    bullet.y += bullet.speedY * (delta / 1000);
+    if (bullet.isSlime) {
+        bullet.age += delta / 1000;
+        const wobble = Math.sin(bullet.age * 5 + bullet.wobblePhase) * 18;
+        bullet.x = bullet.startX + bullet.speedX * bullet.age -
+            Math.sin(bullet.directionAngle) * wobble;
+        bullet.y = bullet.startY + bullet.speedY * bullet.age +
+            Math.cos(bullet.directionAngle) * wobble;
+    } else {
+        bullet.x += bullet.speedX * (delta / 1000);
+        bullet.y += bullet.speedY * (delta / 1000);
+    }
 
     // Remove bullets outside screen
     if (
@@ -1462,6 +1591,7 @@ if (!this.bossSpawned && this.survivalTime >= 60) {
         this.ship.x,
         this.ship.y + 35
 );
+this.updateHealthPickup(delta);
 // Engine Boost Effect
 
 const isMoving =
@@ -1742,6 +1872,108 @@ return;
         }
 
     }
+drawPixelHeart(heart, filled) {
+
+    const filledPattern = [
+        '01100110',
+        '12211221',
+        '12322221',
+        '12222221',
+        '01222210',
+        '00122100',
+        '00011000'
+    ];
+    const outlinePattern = [
+        '01100110',
+        '10011001',
+        '10000001',
+        '10000001',
+        '01000010',
+        '00100100',
+        '00011000'
+    ];
+    const pattern = filled ? filledPattern : outlinePattern;
+    const pixelSize = 3;
+    const colors = {
+        1: filled ? 0x7f1d1d : 0x64748b,
+        2: 0xef4444,
+        3: 0xffa3b1
+    };
+
+    heart.clear();
+    pattern.forEach((row, y) => {
+        [...row].forEach((pixel, x) => {
+            if (pixel === '0') return;
+            heart.fillStyle(colors[pixel], 1);
+            heart.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
+        });
+    });
+}
+
+spawnHealthPickup(x, y) {
+
+    this.clearHealthPickup();
+
+    const glow = this.add.circle(x, y, 23, 0x22c55e, 0.22).setDepth(14);
+    const icon = this.add.graphics()
+        .setPosition(x - 18, y - 16)
+        .setScale(1.5)
+        .setDepth(15);
+    this.drawPixelHeart(icon, true);
+
+    this.tweens.add({
+        targets: glow,
+        alpha: { from: 0.2, to: 0.55 },
+        scale: { from: 0.8, to: 1.2 },
+        duration: 450,
+        yoyo: true,
+        repeat: -1
+    });
+
+    this.healthPickup = { x, y, speed: 100, icon, glow };
+}
+
+clearHealthPickup() {
+
+    if (!this.healthPickup) return;
+
+    this.tweens.killTweensOf(this.healthPickup.glow);
+    this.healthPickup.icon.destroy();
+    this.healthPickup.glow.destroy();
+    this.healthPickup = null;
+}
+
+updateHealthPickup(delta) {
+
+    if (!this.healthPickup) return;
+
+    const pickup = this.healthPickup;
+    pickup.y += pickup.speed * (delta / 1000);
+    pickup.icon.setPosition(pickup.x - 18, pickup.y - 16);
+    pickup.glow.setPosition(pickup.x, pickup.y);
+
+    const distance = Phaser.Math.Distance.Between(
+        pickup.x,
+        pickup.y,
+        this.ship.x,
+        this.ship.y
+    );
+
+    if (distance < 38) {
+        if (this.playerLives < 5) {
+            this.playerLives++;
+            this.drawPixelHeart(this.heartIcons[this.playerLives - 1], true);
+        }
+
+        this.clearHealthPickup();
+        return;
+    }
+
+    if (pickup.y > 630) {
+        this.clearHealthPickup();
+    }
+}
+
    // Player Takes Damage
 damagePlayer() {
 
@@ -1750,8 +1982,11 @@ damagePlayer() {
     // Reduce Lives
     this.playerLives--;
 
-    // Update Lives HUD
-    this.livesText.setText('LIVES: ' + this.playerLives);
+    // Turn the lost heart into an outline.
+    const lostHeart = this.heartIcons[this.playerLives];
+    if (lostHeart) {
+        this.drawPixelHeart(lostHeart, false);
+    }
 
     // Create Explosion
     this.createExplosion(this.ship.x, this.ship.y);
@@ -1791,6 +2026,7 @@ gameOver() {
     if (this.isGameOver) return;
 
     this.isGameOver = true;
+    this.clearHealthPickup();
     const pauseButton = document.getElementById('pauseGameButton');
     const resumeButton = document.getElementById('resumeGameButton');
     if (pauseButton) pauseButton.hidden = true;
@@ -1803,13 +2039,6 @@ if (this.backgroundMusic && this.backgroundMusic.isPlaying) {
     // Stop asteroid timer
     if (this.asteroidTimer) {
         this.asteroidTimer.remove();
-    }
-
-    // Remove previous score form
-    const oldForm = document.getElementById('scoreForm');
-
-    if (oldForm) {
-        oldForm.remove();
     }
 
     // Dark overlay
@@ -1827,6 +2056,16 @@ if (this.backgroundMusic && this.backgroundMusic.isPlaying) {
         {
             fontSize: '48px',
             color: '#ff3333',
+            fontStyle: 'bold'
+        }
+    ).setOrigin(0.5).setDepth(11);
+
+    this.add.text(
+        400, 184,
+        'PLAYER: ' + (this.playerName || window.currentPlayerName || 'PILOT'),
+        {
+            fontSize: '18px',
+            color: '#cbd5e1',
             fontStyle: 'bold'
         }
     ).setOrigin(0.5).setDepth(11);
@@ -1853,16 +2092,10 @@ if (this.backgroundMusic && this.backgroundMusic.isPlaying) {
         }
     ).setOrigin(0.5).setDepth(11);
 
-    // Player name and submit form
-    this.createScoreForm();
-
-    // Show Top 10 Leaderboard
-const leaderboard = document.getElementById('leaderboard');
-
-if (leaderboard) {
-    leaderboard.style.display = 'block';
-    loadLeaderboard();
-}
+    // Save the score automatically and show the player's Top 10 placement.
+    const leaderboardOverlay = document.getElementById('leaderboardOverlay');
+    if (leaderboardOverlay) leaderboardOverlay.hidden = false;
+    this.submitFinalScore();
 
     // Restart button
     const restartButton = this.add.text(
@@ -1884,18 +2117,10 @@ if (leaderboard) {
     });
 
     restartButton.on('pointerdown', () => {
-
-        const oldForm = document.getElementById('scoreForm');
-
-        if (oldForm) {
-            oldForm.remove();
-        }
 // Hide Leaderboard before restarting
-const leaderboard = document.getElementById('leaderboard');
-
-if (leaderboard) {
-    leaderboard.style.display = 'none';
-}
+const leaderboardOverlay = document.getElementById('leaderboardOverlay');
+if (leaderboardOverlay) leaderboardOverlay.hidden = true;
+        window.startGameRequested = true;
         this.scene.restart();
 
     });
@@ -1903,143 +2128,50 @@ if (leaderboard) {
 }
 
 
-    // Create Player Name Form
-    createScoreForm() {
+    async submitFinalScore() {
+        const placementMessage = document.getElementById('scorePlacementMessage');
+        const playerName = this.playerName || window.currentPlayerName || '';
+        if (!placementMessage) return;
 
-        const gameContainer = document.getElementById('game');
+        placementMessage.hidden = false;
+        placementMessage.textContent = 'Saving your score and checking the leaderboard…';
 
-        const form = document.createElement('form');
-        form.id = 'scoreForm';
+        try {
+            const runToken = await this.runTokenPromise;
+            if (!playerName) throw new Error('Player name is missing. Return to the menu and enter your name again.');
+            if (!runToken) throw new Error(this.runTokenError || 'Game run verification failed. Check the backend deployment.');
 
-        form.style.position = 'absolute';
-        form.style.left = '50%';
-        form.style.top = '68%';
-        form.style.transform = 'translate(-50%, -50%)';
-        form.style.width = '280px';
-        form.style.padding = '15px';
-        form.style.boxSizing = 'border-box';
-        form.style.background = '#0f172a';
-        form.style.border = '1px solid #00e5ff';
-        form.style.borderRadius = '10px';
-        form.style.textAlign = 'center';
-        form.style.zIndex = '10';
+            const response = await fetch(`${API_BASE_URL}/scores`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    player_name: playerName,
+                    score: this.score,
+                    survival_time: Math.floor(this.survivalTime),
+                    run_token: runToken
+                })
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.message || 'Could not save your score.');
+            }
 
-        const title = document.createElement('div');
-
-        title.textContent = 'ENTER YOUR NAME';
-        title.style.color = '#00ffff';
-        title.style.fontSize = '16px';
-        title.style.fontWeight = 'bold';
-        title.style.marginBottom = '10px';
-
-        const nameInput = document.createElement('input');
-
-        nameInput.type = 'text';
-        nameInput.placeholder = 'Your Player Name';
-        nameInput.maxLength = 30;
-        nameInput.required = true;
-
-        nameInput.style.width = '100%';
-        nameInput.style.padding = '10px';
-        nameInput.style.boxSizing = 'border-box';
-        nameInput.style.background = '#1e293b';
-        nameInput.style.color = '#ffffff';
-        nameInput.style.border = '1px solid #64748b';
-        nameInput.style.borderRadius = '5px';
-        nameInput.style.marginBottom = '10px';
-
-        const submitButton = document.createElement('button');
-
-        submitButton.type = 'submit';
-        submitButton.textContent = 'SUBMIT SCORE';
-
-        submitButton.style.width = '100%';
-        submitButton.style.padding = '10px';
-        submitButton.style.background = '#0891b2';
-        submitButton.style.color = '#ffffff';
-        submitButton.style.border = 'none';
-        submitButton.style.borderRadius = '5px';
-        submitButton.style.cursor = 'pointer';
-        submitButton.style.fontWeight = 'bold';
-
-        const statusText = document.createElement('p');
-
-        statusText.style.color = '#ffffff';
-        statusText.style.fontSize = '13px';
-        statusText.style.marginBottom = '0';
-
-        form.appendChild(title);
-        form.appendChild(nameInput);
-        form.appendChild(submitButton);
-        form.appendChild(statusText);
-
-        gameContainer.style.position = 'relative';
-        gameContainer.appendChild(form);
-
-        // Submit score to backend
-        form.addEventListener('submit', async (event) => {
-
-            event.preventDefault();
-
-            const playerName = nameInput.value.trim();
-
-            if (!playerName) {
-                statusText.textContent = 'Please enter your name!';
-                statusText.style.color = '#ff5555';
+            const topScores = await loadLeaderboard();
+            if (!topScores) {
+                placementMessage.textContent = `Score saved, ${playerName}! The leaderboard could not be loaded. Please refresh to check your place.`;
                 return;
             }
 
-            submitButton.disabled = true;
-            submitButton.textContent = 'SAVING...';
-
-            statusText.textContent = 'Saving your score...';
-
-            try {
-
-                const response = await fetch(
-                    `${API_BASE_URL}/scores`,
-                    {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            player_name: playerName,
-                            score: this.score,
-                            survival_time: Math.floor(this.survivalTime)
-                        })
-                    }
-                );
-
-                const result = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(
-                        result.message || 'Could not save score'
-                    );
-                }
-
-                statusText.textContent = 'Score saved successfully!';
-                statusText.style.color = '#22c55e';
-
-                submitButton.textContent = 'SAVED';
-
-            } catch (error) {
-
-                console.error('Submit Score Error:', error);
-
-                statusText.textContent =
-                    'Failed to save score. Please try again.';
-
-                statusText.style.color = '#ff5555';
-
-                submitButton.disabled = false;
-                submitButton.textContent = 'SUBMIT SCORE';
-
+            const rankIndex = topScores.findIndex((entry) => entry.run_id === result.data?.run_id);
+            if (rankIndex >= 0) {
+                placementMessage.textContent = `Congratulations, ${playerName}! You placed #${rankIndex + 1} on the Top 10 leaderboard!`;
+            } else {
+                placementMessage.textContent = `Your score was saved, ${playerName}! You didn't make the Top 10 this time. Try again for a place on the leaderboard!`;
             }
-
-        });
-
+        } catch (error) {
+            console.error('Submit Score Error:', error);
+            placementMessage.textContent = error.message || 'Could not save your score. Please try again.';
+        }
     }
 
 }
@@ -2062,4 +2194,106 @@ const config = {
 
 };
 
-new Phaser.Game(config);
+window.startGameRequested = false;
+window.currentPlayerName = '';
+const gameInstance = new Phaser.Game(config);
+
+document.getElementById('playGameButton').addEventListener('click', () => {
+    const nameEntryOverlay = document.getElementById('nameEntryOverlay');
+    const playerNameInput = document.getElementById('playerNameInput');
+    document.getElementById('playerNameError').textContent = '';
+    nameEntryOverlay.hidden = false;
+    requestAnimationFrame(() => playerNameInput.focus());
+});
+
+document.getElementById('cancelNameEntryButton').addEventListener('click', () => {
+    document.getElementById('nameEntryOverlay').hidden = true;
+});
+
+document.getElementById('playerNameForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const playerNameInput = document.getElementById('playerNameInput');
+    const playerName = playerNameInput.value.trim();
+    const errorMessage = document.getElementById('playerNameError');
+    if (!playerName) {
+        errorMessage.textContent = 'Please enter your name to continue.';
+        playerNameInput.focus();
+        return;
+    }
+
+    window.currentPlayerName = playerName;
+    document.getElementById('nameEntryOverlay').hidden = true;
+    document.getElementById('introScreen').hidden = true;
+    document.getElementById('gameScreen').hidden = false;
+
+    window.startGameRequested = true;
+    const scene = gameInstance.scene.getScene('SpaceGame');
+    if (scene && scene.mainMenu && typeof scene.startGame === 'function') {
+        window.startGameRequested = false;
+        scene.startGame();
+    }
+});
+
+const settingsOverlay = document.getElementById('settingsOverlay');
+const pauseMenuOverlay = document.getElementById('pauseMenuOverlay');
+let closeSettingsToPauseMenu = false;
+
+const openSettings = (fromPauseMenu = false) => {
+    closeSettingsToPauseMenu = fromPauseMenu;
+    if (fromPauseMenu) pauseMenuOverlay.hidden = true;
+    settingsOverlay.hidden = false;
+};
+
+const closeSettings = () => {
+    settingsOverlay.hidden = true;
+    if (closeSettingsToPauseMenu) {
+        pauseMenuOverlay.hidden = false;
+        closeSettingsToPauseMenu = false;
+    }
+};
+
+document.getElementById('openSettingsButton').addEventListener('click', () => {
+    openSettings();
+});
+
+document.getElementById('closeSettingsButton').addEventListener('click', () => {
+    closeSettings();
+});
+
+settingsOverlay.addEventListener('click', (event) => {
+    if (event.target === settingsOverlay) {
+        closeSettings();
+    }
+});
+
+const gameVolumeSlider = document.getElementById('gameVolumeSlider');
+const musicVolumeSlider = document.getElementById('musicVolumeSlider');
+const gameVolumeValue = document.getElementById('gameVolumeValue');
+const musicVolumeValue = document.getElementById('musicVolumeValue');
+
+const bindVolumeSlider = (slider, valueLabel, settingName) => {
+    const initialValue = window.gameAudioSettings[settingName];
+    slider.value = String(initialValue);
+    valueLabel.textContent = `${initialValue}%`;
+
+    slider.addEventListener('input', () => {
+        const value = Number(slider.value);
+        window.gameAudioSettings[settingName] = value;
+        valueLabel.textContent = `${value}%`;
+
+        if (settingName === 'musicVolume') {
+            const scene = gameInstance.scene.getScene('SpaceGame');
+            scene?.backgroundMusic?.setVolume(value / 100);
+        }
+
+        try {
+            localStorage.setItem('lostInUniverseAudioSettings', JSON.stringify(window.gameAudioSettings));
+        } catch (error) {
+            console.warn('Could not save audio settings:', error);
+        }
+    });
+};
+
+bindVolumeSlider(gameVolumeSlider, gameVolumeValue, 'gameVolume');
+bindVolumeSlider(musicVolumeSlider, musicVolumeValue, 'musicVolume');

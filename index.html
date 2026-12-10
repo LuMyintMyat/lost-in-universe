@@ -4,31 +4,251 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Space Dodge Game</title>
+    <title>Lost In Universe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Oxanium:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 
-    <div class="game-container">
-        <h1>Lost In Universe</h1>
-        <p>Dodge the asteroids and survive!</p>
+    <main>
+        <section id="introScreen" class="intro-screen">
+            <div class="intro-stars" aria-hidden="true"></div>
+            <div class="space-decorations" aria-hidden="true">
+                <svg class="space-object decor-saturn" viewBox="0 0 140 110">
+                    <defs>
+                        <linearGradient id="saturnRing" x1="0" y1="0" x2="1" y2="1">
+                            <stop stop-color="#f8d58a" stop-opacity=".2" />
+                            <stop offset=".48" stop-color="#a8e8ff" stop-opacity=".9" />
+                            <stop offset="1" stop-color="#9a70ff" stop-opacity=".35" />
+                        </linearGradient>
+                        <radialGradient id="saturnSurface" cx=".32" cy=".25" r=".8">
+                            <stop stop-color="#fff1c2" />
+                            <stop offset=".55" stop-color="#b98dff" />
+                            <stop offset="1" stop-color="#5144a8" />
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="70" cy="55" rx="61" ry="21" fill="none" stroke="url(#saturnRing)" stroke-width="7" transform="rotate(-18 70 55)" />
+                    <circle cx="70" cy="55" r="29" fill="url(#saturnSurface)" />
+                    <path d="M44 48c13 7 36 10 52 2M45 61c17 6 33 6 49-1" fill="none" stroke="#f8d58a" stroke-opacity=".38" stroke-width="3" />
+                    <path d="M14 74c35 18 83 15 112-5" fill="none" stroke="url(#saturnRing)" stroke-width="5" />
+                </svg>
+                <svg class="space-object decor-ufo" viewBox="0 0 120 90">
+                    <defs>
+                        <linearGradient id="ufoHull" x1="0" y1="0" x2="0" y2="1">
+                            <stop stop-color="#c7f9ff" />
+                            <stop offset="1" stop-color="#4a72c9" />
+                        </linearGradient>
+                        <radialGradient id="ufoDome" cx=".5" cy=".15" r=".9">
+                            <stop stop-color="#b9ffff" stop-opacity=".9" />
+                            <stop offset="1" stop-color="#4daeff" stop-opacity=".25" />
+                        </radialGradient>
+                    </defs>
+                    <path d="M38 47c1-16 10-27 22-27s21 11 22 27" fill="url(#ufoDome)" stroke="#a8f4ff" stroke-width="2" />
+                    <path d="M8 51c9-12 30-18 52-18s43 6 52 18c-8 10-27 16-52 16S16 61 8 51Z" fill="url(#ufoHull)" stroke="#d7fbff" stroke-width="2" />
+                    <path d="M22 54h76" stroke="#63f5ff" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="34" cy="67" r="3.5" fill="#f9ed8a" /><circle cx="60" cy="70" r="3.5" fill="#f9ed8a" /><circle cx="86" cy="67" r="3.5" fill="#f9ed8a" />
+                </svg>
+                <svg class="space-object decor-galaxy" viewBox="0 0 120 120">
+                    <defs>
+                        <radialGradient id="galaxyCore">
+                            <stop stop-color="#fffbd1" />
+                            <stop offset=".2" stop-color="#8cf5ff" />
+                            <stop offset="1" stop-color="#7c3aed" stop-opacity="0" />
+                        </radialGradient>
+                        <linearGradient id="galaxyArm" x1="0" y1="0" x2="1" y2="1">
+                            <stop stop-color="#6deaff" stop-opacity="0" />
+                            <stop offset=".55" stop-color="#9c8cff" stop-opacity=".8" />
+                            <stop offset="1" stop-color="#ff8bd8" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M59 60c-19-7-11-27 5-25 15 2 22 20 10 33-16 17-43 5-42-17 1-29 38-43 62-22 25 23 12 65-20 73-37 9-71-23-61-59" fill="none" stroke="url(#galaxyArm)" stroke-width="9" stroke-linecap="round" />
+                    <circle cx="60" cy="60" r="25" fill="url(#galaxyCore)" />
+                    <circle cx="59" cy="60" r="3" fill="#fffbd1" />
+                    <circle cx="26" cy="37" r="1.8" fill="#d5f8ff" /><circle cx="91" cy="28" r="1.5" fill="#e9c8ff" /><circle cx="91" cy="91" r="1.8" fill="#d5f8ff" />
+                </svg>
+                <svg class="space-object decor-black-hole" viewBox="0 0 140 110">
+                    <defs>
+                        <linearGradient id="blackHoleRing" x1="0" y1="0" x2="1" y2="1">
+                            <stop stop-color="#5ee7ff" />
+                            <stop offset=".45" stop-color="#ae73ff" />
+                            <stop offset=".75" stop-color="#ff8b6a" />
+                            <stop offset="1" stop-color="#5ee7ff" />
+                        </linearGradient>
+                        <radialGradient id="blackHoleCore">
+                            <stop stop-color="#02030a" offset=".6" />
+                            <stop offset="1" stop-color="#150d2c" />
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="70" cy="55" rx="57" ry="22" fill="none" stroke="url(#blackHoleRing)" stroke-width="7" opacity=".82" transform="rotate(-16 70 55)" />
+                    <ellipse cx="70" cy="55" rx="40" ry="13" fill="none" stroke="#bd8bff" stroke-width="2" opacity=".6" transform="rotate(-16 70 55)" />
+                    <circle cx="70" cy="55" r="23" fill="url(#blackHoleCore)" stroke="#8d68d5" stroke-opacity=".45" stroke-width="2" />
+                    <path d="M25 69c22 12 65 13 91-2" fill="none" stroke="#ffc18b" stroke-opacity=".7" stroke-width="2" />
+                </svg>
+            </div>
+            <div class="intro-card">
+                <svg class="intro-ship-orbit" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                        <filter id="shipGlow" x="-100%" y="-100%" width="300%" height="300%">
+                            <feGaussianBlur stdDeviation="8" result="blur" />
+                            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                        </filter>
+                    </defs>
+                    <path id="shipOrbitPath" d="M 76 0 H 924 Q 1000 0 1000 76 V 624 Q 1000 700 924 700 H 76 Q 0 700 0 624 V 76 Q 0 0 76 0" fill="none" />
+                    <g class="orbiting-ship" filter="url(#shipGlow)">
+                        <animateMotion dur="13.5s" repeatCount="indefinite" rotate="auto">
+                            <mpath href="#shipOrbitPath" />
+                        </animateMotion>
+                        <g class="ship-trail">
+                            <path d="M -14 -5 L -66 0 L -14 5 Z" fill="#f97316">
+                                <animate attributeName="opacity" values="0.55;1;0.65;1" dur="0.42s" repeatCount="indefinite" />
+                            </path>
+                            <path d="M -14 -2 L -48 0 L -14 2 Z" fill="#fff2a6">
+                                <animate attributeName="opacity" values="1;0.45;1" dur="0.3s" repeatCount="indefinite" />
+                            </path>
+                            <path d="M -54 -1 L -82 0 L -54 1 Z" fill="#fb7185" opacity="0.55">
+                                <animate attributeName="opacity" values="0.2;0.65;0.3" dur="0.55s" repeatCount="indefinite" />
+                            </path>
+                        </g>
+                        <path d="M -13 -4 L -31 0 L -13 4 Z" fill="#ff9b45" />
+                        <path d="M 31 0 L -13 -13 L -7 -3 L -23 -9 L -14 0 L -23 9 L -7 3 L -13 13 Z" fill="#a855f7" stroke="#f0abfc" stroke-width="2" stroke-linejoin="round" />
+                        <path d="M 31 0 L -14 -8 L -5 0 L -14 8 Z" fill="#ff4fd8" stroke="#ffe1fa" stroke-width="2" stroke-linejoin="round" />
+                        <path d="M 13 0 L 0 -4 L 3 0 L 0 4 Z" fill="#67e8f9" />
+                        <circle cx="7" cy="0" r="3.5" fill="#e0fbff" />
+                    </g>
+                    <g class="orbiting-ship orbiting-ship-red" filter="url(#shipGlow)">
+                        <animateMotion dur="13.5s" begin="6.75s" repeatCount="indefinite" rotate="auto">
+                            <mpath href="#shipOrbitPath" />
+                        </animateMotion>
+                        <g class="ship-trail">
+                            <path d="M -21 -7 L -82 0 L -21 7 Z" fill="#f43f36">
+                                <animate attributeName="opacity" values="0.6;1;0.7;1" dur="0.48s" repeatCount="indefinite" />
+                            </path>
+                            <path d="M -21 -3 L -62 0 L -21 3 Z" fill="#ffd166">
+                                <animate attributeName="opacity" values="1;0.4;1" dur="0.34s" repeatCount="indefinite" />
+                            </path>
+                            <path d="M -68 -1.5 L -103 0 L -68 1.5 Z" fill="#ff6b35" opacity="0.5">
+                                <animate attributeName="opacity" values="0.18;0.62;0.28" dur="0.6s" repeatCount="indefinite" />
+                            </path>
+                        </g>
+                        <path d="M -20 -6 L -43 0 L -20 6 Z" fill="#ff4d2e" />
+                        <path d="M 43 0 L -19 -18 L -9 -4 L -32 -12 L -20 0 L -32 12 L -9 4 L -19 18 Z" fill="#a30d20" stroke="#ff6565" stroke-width="2.5" stroke-linejoin="round" />
+                        <path d="M 43 0 L -20 -11 L -7 0 L -20 11 Z" fill="#ef233c" stroke="#ffd0d5" stroke-width="2.5" stroke-linejoin="round" />
+                        <path d="M 20 0 L 2 -5 L 6 0 L 2 5 Z" fill="#ff8a80" />
+                        <circle cx="11" cy="0" r="4" fill="#fff1f2" />
+                    </g>
+                </svg>
+                <p class="intro-eyebrow">ARCADE SURVIVAL · DEEP SPACE</p>
+                <h1>LOST IN <span>UNIVERSE</span></h1>
+                <p class="intro-description">Dodge the asteroids. Face the bosses. Survive the universe.</p>
+                <div class="intro-actions">
+                    <button id="playGameButton" class="intro-button intro-button-primary" type="button">
+                        <span class="button-icon" aria-hidden="true">▶</span>
+                        <span>PLAY GAME</span>
+                    </button>
+                    <button id="showLeaderboardButton" class="intro-button intro-button-secondary" type="button">
+                        <span class="button-icon" aria-hidden="true">🏆</span>
+                        <span>LEADERBOARD</span>
+                    </button>
+                </div>
+                <div class="intro-footer">
+                    <span>ARROW KEYS <i>MOVE</i></span>
+                    <span>SPACE <i>FIRE</i></span>
+                    <span>ENTER <i>PAUSE</i></span>
+                </div>
+            </div>
+            <button id="openSettingsButton" class="settings-button" type="button" aria-label="Open settings" title="Settings">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.34-.42a7.8 7.8 0 0 1-1.44.83l-.25 1.4h-2.2l-.25-1.4a7.8 7.8 0 0 1-1.65 0l-.25 1.4h-2.2l-.25-1.4a7.8 7.8 0 0 1-1.44-.83l-1.34.42-1.1-1.9 1.1-.85a7.8 7.8 0 0 1-.2-1.5c0-.51.07-1.01.2-1.5l-1.1-.85 1.1-1.9 1.34.42a7.8 7.8 0 0 1 1.44-.83l.25-1.4h2.2l.25 1.4c.54-.1 1.1-.1 1.65 0l.25-1.4h2.2l.25 1.4c.52.2 1 .48 1.44.83l1.34-.42 1.1 1.9-1.1.85c.13.49.2.99.2 1.5s-.07 1.01-.2 1.5Z"/></svg>
+            </button>
+        </section>
 
-        <div class="game-over-layout">
+        <section id="gameScreen" class="game-screen" hidden>
+            <div class="game-container">
+                <header class="game-heading">
+                    <h2>Lost In Universe</h2>
+                    <p>Dodge the asteroids and survive!</p>
+                </header>
 
-            <div id="game"></div>
+                <div class="game-over-layout">
+                    <div class="game-column">
+                        <div id="game"></div>
+                        <div class="pause-controls">
+                            <button id="pauseGameButton" type="button" hidden>Pause</button>
+                            <button id="resumeGameButton" type="button" hidden>Resume</button>
+                        </div>
+                    </div>
+                </div>
 
-            <section id="leaderboard" style="display: none;">
-                <h2>🏆 TOP 10 LEADERBOARD</h2>
-                <button id="refreshLeaderboard">Refresh Scores</button>
-                <div id="leaderboardList">Loading...</div>
+                <div class="instructions">
+                    Use Arrow Keys to move, Space to fire, and Enter to pause/resume
+                </div>
+            </div>
+        </section>
+
+        <div id="leaderboardOverlay" class="leaderboard-overlay" hidden>
+            <section id="leaderboard" class="leaderboard-card" aria-labelledby="leaderboardTitle">
+                <button id="closeLeaderboardButton" class="leaderboard-close" type="button" aria-label="Close leaderboard">×</button>
+                <p class="leaderboard-eyebrow">THE BEST PILOTS</p>
+                <h2 id="leaderboardTitle">🏆 TOP 10 LEADERBOARD</h2>
+                <p id="scorePlacementMessage" class="score-placement-message" aria-live="polite" hidden></p>
+                <button id="refreshLeaderboard" type="button">Refresh Scores</button>
+                <div id="leaderboardList" aria-live="polite">Loading...</div>
             </section>
-
         </div>
 
-        <div class="instructions">
-            Use Arrow Keys to move your spaceship
+        <div id="nameEntryOverlay" class="leaderboard-overlay" hidden>
+            <section class="name-entry-card" role="dialog" aria-modal="true" aria-labelledby="nameEntryTitle">
+                <p class="leaderboard-eyebrow">READY FOR LAUNCH?</p>
+                <h2 id="nameEntryTitle">ENTER YOUR NAME</h2>
+                <p class="name-entry-description">Your name will appear on the leaderboard with your score.</p>
+                <form id="playerNameForm">
+                    <label class="visually-hidden" for="playerNameInput">Player name</label>
+                    <input id="playerNameInput" name="playerName" type="text" maxlength="30" autocomplete="nickname" placeholder="Your player name" required>
+                    <p id="playerNameError" class="name-entry-error" aria-live="polite"></p>
+                    <div class="name-entry-actions">
+                        <button id="cancelNameEntryButton" class="name-entry-cancel" type="button">BACK</button>
+                        <button class="intro-button intro-button-primary" type="submit">START GAME</button>
+                    </div>
+                </form>
+            </section>
         </div>
-    </div>
+
+        <div id="settingsOverlay" class="leaderboard-overlay" hidden>
+            <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+                <button id="closeSettingsButton" class="leaderboard-close" type="button" aria-label="Close settings">×</button>
+                <h2 id="settingsTitle">SETTINGS</h2>
+                <div class="settings-controls">
+                    <div class="volume-control">
+                        <div class="volume-control-heading">
+                            <label for="gameVolumeSlider">Game Volume</label>
+                            <output id="gameVolumeValue" for="gameVolumeSlider">100%</output>
+                        </div>
+                        <input id="gameVolumeSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Game sound effects volume">
+                    </div>
+                    <div class="volume-control">
+                        <div class="volume-control-heading">
+                            <label for="musicVolumeSlider">Music Volume</label>
+                            <output id="musicVolumeValue" for="musicVolumeSlider">25%</output>
+                        </div>
+                        <input id="musicVolumeSlider" type="range" min="0" max="100" step="1" value="25" aria-label="Background music volume">
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="pauseMenuOverlay" class="leaderboard-overlay pause-menu-overlay" hidden>
+            <section class="pause-menu-card" role="dialog" aria-modal="true" aria-labelledby="pauseMenuTitle">
+                <p class="leaderboard-eyebrow">FLIGHT PAUSED</p>
+                <h2 id="pauseMenuTitle">PAUSED</h2>
+                <div class="pause-menu-actions">
+                    <button id="resumePausedGameButton" class="pause-menu-button pause-menu-resume" type="button">Resume</button>
+                    <button id="pauseSettingsButton" class="pause-menu-button" type="button">Settings</button>
+                    <button id="exitToMenuButton" class="pause-menu-button pause-menu-exit" type="button">Exit to Menu</button>
+                </div>
+            </section>
+        </div>
+    </main>
 
     <script type="module" src="./main.js"></script>
     <script type="module" src="/leaderboard.js"></script>
