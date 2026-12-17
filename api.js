@@ -1,4 +1,7 @@
 const configuredApiUrl = import.meta.env.VITE_API_BASE_URL?.trim();
 
-export const API_BASE_URL = (configuredApiUrl).replace(/\/$/, '');
+if (!configuredApiUrl) {
+    throw new Error('VITE_API_BASE_URL is missing in .env file');
+}
 
+export const API_BASE_URL = configuredApiUrl.replace(/\/+$/, '');

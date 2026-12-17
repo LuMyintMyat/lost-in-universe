@@ -90,8 +90,14 @@ p {
 
 canvas {
     max-width: 100%;
+    height: auto;
     border: 2px solid #016d88;
     border-radius: 12px;
+    touch-action: none;
+}
+
+.touch-controls {
+    display: none;
 }
 
 #leaderboard {
@@ -411,14 +417,13 @@ main {
 }
 
 .settings-button {
-    position: absolute;
-    right: clamp(22px, 5vw, 68px);
-    bottom: clamp(22px, 5vw, 58px);
-    z-index: 2;
+    position: relative;
     display: grid;
     place-items: center;
+    flex: 0 0 58px;
     width: 58px;
     height: 58px;
+    padding: 0;
     border: 1px solid rgba(103, 232, 249, 0.55);
     border-radius: 50%;
     color: #b9f5ff;
@@ -428,8 +433,65 @@ main {
     transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
 
+.shortcut-button {
+    position: absolute;
+    z-index: 3;
+}
+
+.shortcut-shop {
+    bottom: 22px;
+    left: 22px;
+}
+
+.shortcut-settings {
+    right: 22px;
+    bottom: 22px;
+}
+
+.shortcut-button::after {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    right: 0;
+    left: auto;
+    z-index: 5;
+    min-width: 82px;
+    padding: 9px 13px;
+    border: 1px solid rgba(103, 232, 249, 0.4);
+    border-radius: 10px;
+    color: #dffbff;
+    background: linear-gradient(145deg, rgba(12, 35, 59, 0.98), rgba(5, 15, 33, 0.98));
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), 0 0 14px rgba(34, 211, 238, 0.12);
+    content: attr(data-tooltip);
+    font-family: 'Orbitron', 'Oxanium', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px);
+    transition: opacity 220ms ease, transform 220ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.shortcut-button:hover::after,
+.shortcut-button:focus-visible::after {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.shortcut-shop::after {
+    right: auto;
+    left: 0;
+    transform: translateY(14px);
+}
+
+.shortcut-shop:hover::after,
+.shortcut-shop:focus-visible::after { transform: translateY(0); }
+
 .settings-button:hover {
-    transform: rotate(25deg);
+    transform: scale(1.06);
     background: #0c3b58;
     box-shadow: 0 0 30px rgba(34, 211, 238, 0.42);
 }
@@ -447,6 +509,41 @@ main {
     stroke-width: 1.7;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+.store-card {
+    position: relative;
+    width: min(100%, 440px);
+    padding: 42px 30px 34px;
+    border: 1px solid rgba(103, 232, 249, 0.28);
+    border-radius: 22px;
+    background: linear-gradient(145deg, #0f172a, #081326);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+    text-align: center;
+}
+
+.store-card h2 {
+    margin-bottom: 14px;
+    color: #67e8f9;
+    font-family: 'Orbitron', 'Oxanium', sans-serif;
+}
+
+.store-card p:not(.leaderboard-eyebrow) {
+    color: #cbd5e1;
+    line-height: 1.6;
+}
+
+.store-coming-soon {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 9px 14px;
+    border: 1px solid rgba(103, 232, 249, 0.35);
+    border-radius: 999px;
+    color: #67e8f9;
+    font-family: 'Orbitron', 'Oxanium', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
 }
 
 .button-icon { font-size: 18px; }
@@ -509,73 +606,15 @@ main {
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
 }
 
-.name-entry-card {
-    width: min(100%, 440px);
-    padding: 38px 30px 30px;
-    border: 1px solid rgba(103, 232, 249, 0.35);
-    border-radius: 22px;
-    background: linear-gradient(145deg, #0f172a, #081326);
-    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55), 0 0 38px rgba(34, 211, 238, 0.12);
-    text-align: center;
-}
 
-.name-entry-card h2 {
-    margin-bottom: 12px;
-    color: #67e8f9;
-    font-family: 'Orbitron', 'Oxanium', sans-serif;
-    font-size: 22px;
-}
 
-.name-entry-description {
-    margin-bottom: 22px;
-    color: #cbd5e1;
-    line-height: 1.5;
-}
 
-#playerNameInput {
-    width: 100%;
-    min-height: 52px;
-    padding: 12px 14px;
-    border: 1px solid rgba(148, 163, 184, 0.45);
-    border-radius: 10px;
-    outline: none;
-    color: #f8fafc;
-    background: #111c31;
-    font: inherit;
-}
 
-#playerNameInput:focus {
-    border-color: #67e8f9;
-    box-shadow: 0 0 0 3px rgba(103, 232, 249, 0.15);
-}
 
-.name-entry-actions {
-    display: flex;
-    gap: 12px;
-    margin-top: 8px;
-}
 
-.name-entry-actions button { flex: 1; width: auto; }
 
-.name-entry-cancel {
-    min-height: 56px;
-    padding: 12px 18px;
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    border-radius: 12px;
-    color: #e2e8f0;
-    background: rgba(15, 23, 42, 0.72);
-    font-family: 'Orbitron', 'Oxanium', sans-serif;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    cursor: pointer;
-}
 
-.name-entry-error {
-    min-height: 20px;
-    margin: 8px 0 4px;
-    color: #fca5a5;
-    font-size: 13px;
-}
+
 
 .visually-hidden {
     position: absolute;
@@ -763,6 +802,80 @@ main {
 }
 
 @media (max-width: 600px) {
+    body { align-items: flex-start; }
+
+    .game-container { padding: 14px 10px calc(20px + env(safe-area-inset-bottom)); }
+
+    .game-heading h2 { font-size: 20px; }
+
+    #game { width: 100%; }
+
+    #game canvas { width: 100%; height: auto; }
+
+    .touch-controls {
+        width: min(100%, 500px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 14px 8px 4px;
+        touch-action: none;
+        user-select: none;
+    }
+
+    .touch-joystick {
+        position: relative;
+        width: 128px;
+        height: 128px;
+        flex: 0 0 128px;
+        border: 2px solid rgba(103, 232, 249, .6);
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(8, 47, 73, .9), rgba(15, 23, 42, .78));
+        box-shadow: inset 0 0 24px rgba(34, 211, 238, .14), 0 0 18px rgba(34, 211, 238, .12);
+        touch-action: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .touch-joystick-knob {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 54px;
+        height: 54px;
+        border: 2px solid rgba(207, 250, 254, .9);
+        border-radius: 50%;
+        background: linear-gradient(145deg, #22d3ee, #0e7490);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+        transform: translate(calc(-50% + var(--stick-x, 0px)), calc(-50% + var(--stick-y, 0px)));
+        pointer-events: none;
+    }
+
+    .touch-controls button {
+        min-width: 52px;
+        min-height: 50px;
+        border: 1px solid rgba(103, 232, 249, .75);
+        border-radius: 14px;
+        background: rgba(8, 47, 73, .88);
+        color: #cffafe;
+        font: 700 20px 'Orbitron', sans-serif;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .touch-controls button:active { background: #0e7490; }
+
+    .touch-controls .touch-fire {
+        width: 78px;
+        height: 78px;
+        border-radius: 50%;
+        background: rgba(127, 29, 29, .88);
+        border-color: rgba(251, 113, 133, .85);
+        font-size: 13px;
+    }
+
+    .instructions { font-size: 12px; }
+
     .intro-card {
         padding: 50px 18px 24px;
         border-radius: 20px;
@@ -774,7 +887,28 @@ main {
         font-size: 9px;
     }
 
-    .intro-button { width: min(100%, 320px); }
+    .shortcut-shop { bottom: 14px; left: 14px; }
+    .shortcut-settings { right: 14px; bottom: 14px; }
+
+    .settings-button { flex-basis: 48px; width: 48px; height: 48px; }
+
+    .shortcut-shop::after {
+        right: auto;
+        left: 0;
+        transform: translateY(14px);
+    }
+
+    .shortcut-shop:hover::after,
+    .shortcut-shop:focus-visible::after { transform: translateY(0); }
+
+    .shortcut-settings::after {
+        right: 0;
+        left: auto;
+        transform: translateY(14px);
+    }
+
+    .shortcut-settings:hover::after,
+    .shortcut-settings:focus-visible::after { transform: translateY(0); }
 
     .space-object { opacity: 0.42; }
 
@@ -783,14 +917,16 @@ main {
     .decor-galaxy { bottom: 3%; left: 4%; width: 58px; }
     .decor-black-hole { right: 5%; bottom: 4%; width: 58px; }
 
-    .settings-button {
-        right: 18px;
-        bottom: 18px;
-        width: 50px;
-        height: 50px;
-    }
-
     #leaderboard.leaderboard-card {
         padding: 32px 18px 20px;
     }
+}
+.welcome-player-name {
+    color: #00ffff;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-align: center;
+    margin-bottom: 18px;
+    text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
 }
