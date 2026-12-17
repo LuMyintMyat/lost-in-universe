@@ -930,3 +930,284 @@ main {
     margin-bottom: 18px;
     text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
 }
+/* Mobile Landscape Mode */
+@media screen and (orientation: landscape) and (max-height: 500px) {
+
+    body {
+        align-items: flex-start;
+        overflow-y: auto;
+    }
+
+    .game-container {
+        width: 100%;
+        padding: 4px 12px 8px;
+    }
+
+    .game-heading h2 {
+        font-size: 16px;
+        margin: 2px 0;
+    }
+
+    #game {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+    }
+
+    #game canvas {
+        width: auto;
+        height: 55svh;
+        max-width: 100%;
+        object-fit: contain;
+    }
+
+    .touch-controls {
+        width: min(100%, 420px);
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 8px;
+        margin: 0 auto;
+    }
+
+    .touch-joystick {
+        width: 82px;
+        height: 82px;
+        flex: 0 0 82px;
+    }
+
+    .touch-joystick-knob {
+        width: 38px;
+        height: 38px;
+    }
+
+    .touch-controls button {
+        min-width: 42px;
+        min-height: 42px;
+        font-size: 16px;
+    }
+
+    .touch-controls .touch-fire {
+        width: 60px;
+        height: 60px;
+        font-size: 11px;
+    }
+
+    .instructions {
+        font-size: 10px;
+        margin: 2px 0;
+    }
+
+    .intro-card {
+        padding: 35px 18px 20px;
+    }
+}
+/* ========================================
+   PILOT NAME ENTRY - PREMIUM SCI-FI UI
+======================================== */
+
+.name-entry-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(100%, 440px);
+    padding: 46px 34px 34px;
+    border: 1px solid rgba(103, 232, 249, 0.38);
+    border-radius: 24px;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(14, 116, 144, 0.22), transparent 65%),
+        linear-gradient(145deg, #101d36, #071326 75%);
+    box-shadow:
+        0 25px 80px rgba(0, 0, 0, 0.65),
+        0 0 35px rgba(34, 211, 238, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    text-align: center;
+    animation: pilotCardAppear 350ms ease-out;
+}
+
+.name-entry-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 15%;
+    width: 70%;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #67e8f9,
+        #38bdf8,
+        transparent
+    );
+    box-shadow: 0 0 18px #22d3ee;
+}
+
+.name-entry-card .leaderboard-close {
+    top: 16px;
+    right: 16px;
+    transition: 180ms ease;
+}
+
+.name-entry-card .leaderboard-close:hover {
+    color: white;
+    border-color: #67e8f9;
+    background: #155e75;
+    transform: rotate(90deg);
+}
+
+.name-entry-card .leaderboard-eyebrow {
+    margin: 0 0 14px;
+    color: #67e8f9;
+    font-family: 'Orbitron', 'Oxanium', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-shadow: 0 0 12px rgba(34, 211, 238, 0.5);
+}
+
+.name-entry-card h2 {
+    margin: 0 0 14px;
+    color: #f0fdff;
+    font-family: 'Orbitron', 'Oxanium', sans-serif;
+    font-size: clamp(19px, 4vw, 25px);
+    line-height: 1.5;
+    letter-spacing: 0.08em;
+    text-shadow: 0 0 20px rgba(103, 232, 249, 0.18);
+}
+
+.name-entry-card > p:not(.leaderboard-eyebrow) {
+    margin: 0 0 28px;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+#playerNameForm {
+    display: grid;
+    gap: 12px;
+    text-align: left;
+}
+
+#playerNameForm label {
+    margin-bottom: 2px;
+    color: #a5f3fc;
+    font-family: 'Orbitron', 'Oxanium', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+}
+
+#playerNameInput {
+    box-sizing: border-box;
+    width: 100%;
+    height: 56px;
+    padding: 0 18px;
+    border: 1px solid rgba(103, 232, 249, 0.32);
+    border-radius: 12px;
+    outline: none;
+    color: #ecfeff;
+    background: rgba(2, 12, 29, 0.85);
+    font-family: 'Oxanium', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    transition: border-color 180ms ease, box-shadow 180ms ease,
+                background 180ms ease;
+}
+
+#playerNameInput::placeholder {
+    color: #64748b;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+#playerNameInput:hover {
+    border-color: rgba(103, 232, 249, 0.65);
+}
+
+#playerNameInput:focus {
+    border-color: #67e8f9;
+    background: rgba(8, 47, 73, 0.35);
+    box-shadow:
+        0 0 0 3px rgba(34, 211, 238, 0.12),
+        0 0 22px rgba(34, 211, 238, 0.16);
+}
+
+#playerNameError {
+    min-height: 18px;
+    margin: 0;
+    color: #fda4af;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#authSubmitButton {
+    width: 100%;
+    min-height: 54px;
+    margin-top: 4px;
+    border: 1px solid rgba(165, 243, 252, 0.55);
+    border-radius: 12px;
+    color: #04202b;
+    background: linear-gradient(135deg, #67e8f9, #22d3ee 55%, #38bdf8);
+    box-shadow:
+        0 5px 20px rgba(34, 211, 238, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    font-family: 'Orbitron', 'Oxanium', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: transform 180ms ease, box-shadow 180ms ease,
+                filter 180ms ease;
+}
+
+#authSubmitButton:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow:
+        0 8px 28px rgba(34, 211, 238, 0.32),
+        0 0 18px rgba(34, 211, 238, 0.18);
+}
+
+#authSubmitButton:active {
+    transform: translateY(0) scale(0.98);
+}
+
+#authSubmitButton:focus-visible,
+.name-entry-card .leaderboard-close:focus-visible {
+    outline: 3px solid #a5f3fc;
+    outline-offset: 4px;
+}
+
+@keyframes pilotCardAppear {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+    .name-entry-card {
+        width: min(100%, 420px);
+        padding: 44px 22px 26px;
+        border-radius: 20px;
+    }
+
+    .name-entry-card h2 {
+        font-size: 19px;
+    }
+
+    #playerNameInput {
+        height: 54px;
+        font-size: 16px;
+    }
+
+    #authSubmitButton {
+        min-height: 52px;
+    }
+}
