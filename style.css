@@ -962,12 +962,16 @@ main {
     }
 
     .touch-controls {
-        width: min(100%, 420px);
-        justify-content: space-between;
-        gap: 12px;
-        padding: 4px 8px;
-        margin: 0 auto;
-    }
+    width: min(100%, 500px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 8px;
+    margin: 0 auto;
+    touch-action: none;
+    user-select: none;
+}
 
     .touch-joystick {
         width: 82px;
